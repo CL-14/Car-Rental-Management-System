@@ -1,0 +1,80 @@
+@page "/cars/new"
+@page "/cars/{Id:int}/edit"
+@inject CarService CarService
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsNew ? "Add Car" : "Edit Car") | DriveNow</PageTitle>
+
+<a href="cars" class="btn btn-link px-0 mb-2"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to cars</a>
+
+<div class="page-header">
+    <h1>@(IsNew ? "Add Car" : "Edit Car")</h1>
+</div>
+
+<AppAlert Message="@error" Type="@(conflict ? "warning" : "danger")" OnDismiss="() => error = null" />
+
+@if (loading)
+{
+    <LoadingSpinner Message="Loading car..." />
+}
+else if (car is not null)
+{
+    <div class="card">
+        <div class="card-body">
+            <CarForm Car="car" SubmitText="@(IsNew ? "Add car" : "Save changes")" IsBusy="saving"
+                     OnValidSubmit="SaveAsync" OnCancel="@(() => Navigation.NavigateTo("cars"))" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private bool IsNew => Id is null;
+
+    private Car? car;
+    private bool loading;
+    private bool saving;
+    private bool conflict;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsNew)
+        {
+            car = new Car();
+            return;
+        }
+
+        loading = true;
+        var result = await CarService.GetByIdAsync(Id!.Value);
+        car = result.Data;
+        error = result.Error;
+        loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        error = null;
+
+        // Trim before saving so " ABC-123 " and "ABC-123" count as the same registration.
+        car!.RegistrationNumber = car.RegistrationNumber.Trim();
+        car.Make = car.Make.Trim();
+        car.Model = car.Model.Trim();
+
+        ApiResult result = IsNew ? await CarService.CreateAsync(car) : await CarService.UpdateAsync(car);
+
+        if (result.Success)
+        {
+            AppState.SetFlash(IsNew ? $"{car.Make} {car.Model} was added." : $"{car.Make} {car.Model} was updated.");
+            Navigation.NavigateTo("cars");
+            return;
+        }
+
+        conflict = result.IsConflict;
+        error = result.Error;
+        saving = false;
+    }
+}
