@@ -1,10 +1,24 @@
 using DriveNow.Components;
+using DriveNow.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+// All API services share the same base URL and timeout (see appsettings.json).
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "https://egolance.com/api/";
+void ConfigureApiClient(HttpClient client)
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(15);
+}
+
+builder.Services.AddScoped<AppState>();
+builder.Services.AddHttpClient<CarService>(ConfigureApiClient);
+builder.Services.AddHttpClient<BookingService>(ConfigureApiClient);
+builder.Services.AddHttpClient<LocationService>(ConfigureApiClient);
 
 var app = builder.Build();
 

@@ -24,12 +24,18 @@ public class Booking : IValidatableObject
     [JsonPropertyName("returnDate")]
     public DateTime EndDate { get; set; } = DateTime.Today.AddDays(2);
 
+    // Active = not finished yet (upcoming or in progress). Blocks deleting the car.
     [JsonIgnore]
     public bool IsActive => EndDate > DateTime.Now;
+
+    // In progress right now. Makes the car unavailable for the booking period.
+    [JsonIgnore]
+    public bool IsOngoing => StartDate <= DateTime.Now && DateTime.Now < EndDate;
 
     [JsonIgnore]
     public int Days => Math.Max(1, (int)Math.Ceiling((EndDate - StartDate).TotalDays));
 
+    // Two date ranges overlap when each one starts before the other ends.
     public bool Overlaps(DateTime start, DateTime end) => StartDate < end && start < EndDate;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
