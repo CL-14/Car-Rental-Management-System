@@ -26,6 +26,9 @@ public class BookingService(HttpClient http, AppState state, ILogger<BookingServ
                 car.StatusCode == HttpStatusCode.NotFound ? "The selected car does not exist." : car.Error!,
                 car.StatusCode);
 
+        if (car.Data is { Available: false })
+            return ApiResult<Booking>.Fail("This car has been marked as unavailable and cannot be booked.", HttpStatusCode.Conflict);
+
         var existing = await GetAllAsync();
         if (!existing.Success)
             return ApiResult<Booking>.Fail(existing.Error!, existing.StatusCode);
