@@ -14,8 +14,8 @@ public class LocationService(HttpClient http, ILogger<LocationService> logger)
         return result;
     }
 
-    /// The API's locations/{id} endpoint currently returns 404 for valid ids,
-    /// so on a 404 the location is looked up in the full list instead.
+    // The API's locations/{id} endpoint currently returns 404 for valid ids,
+    // so on a 404 the location is looked up in the full list instead.
     public async Task<ApiResult<Location>> GetByIdAsync(int id)
     {
         var result = await GetAsync<Location>($"locations/{id}");
@@ -30,7 +30,7 @@ public class LocationService(HttpClient http, ILogger<LocationService> logger)
             : ApiResult<Location>.Fail("Location not found.", HttpStatusCode.NotFound);
     }
 
-   //Matches the search term against branch name, city and county.</summary>
+    // Matches the search term against branch name, city and county.
     public static IEnumerable<Location> Search(IEnumerable<Location> locations, string? term)
     {
         if (string.IsNullOrWhiteSpace(term)) return locations;
