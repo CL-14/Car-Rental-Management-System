@@ -1,0 +1,33 @@
+@* Bootstrap alert for success/error feedback. Renders nothing when Message is empty. *@
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="alert alert-@Type d-flex align-items-start gap-2 @(Dismissible ? "alert-dismissible" : "")" role="alert">
+        <i class="bi @Icon flex-shrink-0 mt-1" aria-hidden="true"></i>
+        <div>@Message</div>
+        @if (Dismissible)
+        {
+            <button type="button" class="btn-close" aria-label="Close" @onclick="OnDismiss"></button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+
+    /// <summary>Bootstrap contextual name: success, danger, warning or info.</summary>
+    [Parameter] public string Type { get; set; } = "info";
+
+    [Parameter] public bool Dismissible { get; set; } = true;
+
+    /// <summary>The parent should clear Message here to hide the alert.</summary>
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private string Icon => Type switch
+    {
+        "success" => "bi-check-circle-fill",
+        "danger" => "bi-exclamation-octagon-fill",
+        "warning" => "bi-exclamation-triangle-fill",
+        _ => "bi-info-circle-fill"
+    };
+}
