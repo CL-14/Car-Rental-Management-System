@@ -1,5 +1,7 @@
 using DriveNow.Components;
 using DriveNow.Services;
+using DriveNow.Services.Auth;
+using Microsoft.AspNetCore.Components.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +18,13 @@ void ConfigureApiClient(HttpClient client)
 }
 
 builder.Services.AddScoped<AppState>();
+
+// Authentication: custom provider backed by session storage, hardcoded users.
+builder.Services.AddAuthorizationCore();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped<AuthenticationStateProvider, DriveNowAuthStateProvider>();
+builder.Services.AddScoped<AuthService>();
+
 builder.Services.AddHttpClient<CarService>(ConfigureApiClient);
 builder.Services.AddHttpClient<BookingService>(ConfigureApiClient);
 builder.Services.AddHttpClient<LocationService>(ConfigureApiClient);
