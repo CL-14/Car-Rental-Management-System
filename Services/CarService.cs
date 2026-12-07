@@ -6,9 +6,9 @@ namespace DriveNow.Services;
 public class CarService(HttpClient http, BookingService bookingService, AppState state, ILogger<CarService> logger)
     : ApiServiceBase(http, logger)
 {
-    /// Loads all cars and flags the ones with a booking in progress, so a car
-    /// shows as unavailable during its booking period and becomes available
-    /// again once the booking ends or is cancelled.
+    // Loads all cars and flags the ones with a booking in progress, so a car
+    // shows as unavailable during its booking period and becomes available
+    // again once the booking ends or is cancelled.
     public async Task<ApiResult<List<Car>>> GetAllAsync()
     {
         var cars = await GetAsync<List<Car>>("cars");
@@ -48,8 +48,8 @@ public class CarService(HttpClient http, BookingService bookingService, AppState
         return result;
     }
 
-    /// Refuses to delete a car that still has upcoming or in-progress
-    /// bookings (409 Conflict). The API's own 409 is passed through too.
+    // Refuses to delete a car that still has upcoming or in-progress
+    // bookings (409 Conflict). The API's own 409 is passed through too.
     public async Task<ApiResult> DeleteAsync(int id)
     {
         var bookings = await bookingService.GetAllAsync();

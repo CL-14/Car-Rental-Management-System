@@ -2,8 +2,8 @@ using System.Net;
 
 namespace DriveNow.Services;
 
-/// Outcome of an API call. Components check <see cref="Success"/> and show
-/// <see cref="Error"/> instead of dealing with exceptions or status codes.
+// Outcome of an API call. Components check Success and show
+// Error instead of dealing with exceptions or status codes.
 
 public class ApiResult
 {

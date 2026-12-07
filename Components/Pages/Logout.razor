@@ -1,0 +1,18 @@
+@page "/logout"
+@layout LoginLayout
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<PageTitle>Signing out | DriveNow</PageTitle>
+
+<div class="text-white">
+    <LoadingSpinner Message="Signing out..." />
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthService.LogoutAsync();
+        Navigation.NavigateTo("login?loggedOut=true", replace: true);
+    }
+}

@@ -3,9 +3,9 @@ using System.Text.Json;
 
 namespace DriveNow.Services;
 
-/// Shared HTTP handling for the API services: sends the request, maps the
-/// response to an <see cref="ApiResult{T}"/> and turns failures into
-/// messages that can be shown to staff.
+// Shared HTTP handling for the API services: sends the request, maps the
+// response to an ApiResult<T> and turns failures into
+// messages that can be shown to staff.
 public abstract class ApiServiceBase(HttpClient http, ILogger logger)
 {
     protected static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -55,11 +55,9 @@ public abstract class ApiServiceBase(HttpClient http, ILogger logger)
 
     protected Task<ApiResult<T>> GetAsync<T>(string url) => SendAsync<T>(c => c.GetAsync(url));
 
-    /// <summary>
-    /// Pulls a readable message out of an error body (ASP.NET validation
-    /// problem details, { "message": ... }, or plain text), falling back to
-    /// a generic message for the status code.
-    /// </summary>
+    // Pulls a readable message out of an error body (ASP.NET validation
+    // problem details, { "message": ... }, or plain text), falling back to
+    // a generic message for the status code.
     private static string ReadErrorMessage(string body, HttpStatusCode status)
     {
         var message = ExtractMessage(body);
