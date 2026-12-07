@@ -1,0 +1,13 @@
+@* Placeholder shown when a list has no items. ChildContent can hold an action button. *@
+
+<div class="text-center text-muted py-5">
+    <i class="bi @Icon display-5 d-block mb-3" aria-hidden="true"></i>
+    <p class="mb-3">@Message</p>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "bi-inbox";
+    [Parameter] public string Message { get; set; } = "Nothing to show yet.";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

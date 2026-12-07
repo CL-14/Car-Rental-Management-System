@@ -1,0 +1,43 @@
+@* Confirmation dialog driven purely by Blazor state (no Bootstrap JS needed). *@
+
+@if (Show)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirm-title">
+                        <i class="bi bi-trash3 text-danger me-2" aria-hidden="true"></i>@Title
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="Close" disabled="@IsBusy" @onclick="OnCancel"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">@Message</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+                    <button type="button" class="btn btn-danger" disabled="@IsBusy" @onclick="OnConfirm">
+                        @if (IsBusy)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+}
+
+@code {
+    [Parameter] public bool Show { get; set; }
+    [Parameter] public string Title { get; set; } = "Confirm delete";
+    [Parameter] public string Message { get; set; } = "Are you sure? This cannot be undone.";
+
+    /// <summary>Disables the buttons and shows a spinner while the delete is running.</summary>
+    [Parameter] public bool IsBusy { get; set; }
+
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

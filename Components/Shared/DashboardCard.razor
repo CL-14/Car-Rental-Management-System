@@ -1,0 +1,35 @@
+@* Statistic tile for the dashboard. Becomes a link when Href is set. *@
+
+<div class="card h-100 shadow-sm border-0 dashboard-card">
+    <div class="card-body d-flex align-items-center gap-3">
+        <div class="dashboard-icon bg-@Color-subtle text-@Color">
+            <i class="bi @Icon" aria-hidden="true"></i>
+        </div>
+        <div>
+            <div class="text-muted small text-uppercase fw-semibold">@Title</div>
+            <div class="fs-2 fw-bold lh-1">@Value</div>
+            @if (!string.IsNullOrEmpty(Subtitle))
+            {
+                <div class="text-muted small mt-1">@Subtitle</div>
+            }
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(Href))
+    {
+        <a href="@Href" class="stretched-link" aria-label="View @Title"></a>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+
+    /// <summary>Bootstrap Icons class, e.g. "bi-car-front".</summary>
+    [Parameter] public string Icon { get; set; } = "bi-bar-chart";
+
+    /// <summary>Bootstrap theme colour: primary, success, warning, info...</summary>
+    [Parameter] public string Color { get; set; } = "primary";
+
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Href { get; set; }
+}
