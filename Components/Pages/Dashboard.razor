@@ -1,0 +1,128 @@
+@page "/"
+@implements IDisposable
+@inject CarService CarService
+@inject BookingService BookingService
+@inject LocationService LocationService
+@inject AppState AppState
+
+<PageTitle>Dashboard | DriveNow</PageTitle>
+
+<div class="page-header">
+    <h1>Dashboard</h1>
+    <button class="btn btn-outline-primary btn-sm" @onclick="LoadAsync" disabled="@loading">
+        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh
+    </button>
+</div>
+
+<AppAlert Message="@error" Type="warning" OnDismiss="() => error = null" />
+
+@if (loading && cars is null)
+{
+    <LoadingSpinner Message="Loading dashboard..." />
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <DashboardCard Title="Total Cars" Value="@Display(cars?.Count)" Icon="bi-car-front" Href="cars" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <DashboardCard Title="Available Cars" Value="@Display(cars?.Count(c => c.IsAvailableNow))"
+                           Icon="bi-check-circle" Color="success" Subtitle="Not currently rented" Href="cars" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <DashboardCard Title="Active Bookings" Value="@Display(bookings?.Count(b => b.IsActive))"
+                           Icon="bi-calendar-check" Color="warning" Subtitle="In progress or upcoming" Href="bookings" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <DashboardCard Title="Total Locations" Value="@Display(locations?.Count)" Icon="bi-geo-alt" Color="info" Href="locations" />
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Bookings in progress</div>
+        @if (bookings is null)
+        {
+            <div class="card-body text-muted">Bookings could not be loaded.</div>
+        }
+        else if (!ongoing.Any())
+        {
+            <EmptyState Icon="bi-calendar-x" Message="No cars are out on rental right now." />
+        }
+        else
+        {
+            <div class="card-body table-responsive">
+                <table class="table table-sm mb-0 align-middle">
+                    <thead>
+                        <tr><th>Customer</th><th>Car</th><th>Pickup</th><th>Return</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in ongoing)
+                        {
+                            <tr>
+                                <td>@b.CustomerName</td>
+                                <td>@CarName(b.CarId)</td>
+                                <td>@b.StartDate.ToString("dd MMM yyyy HH:mm")</td>
+                                <td>@b.EndDate.ToString("dd MMM yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Car>? cars;
+    private List<Booking>? bookings;
+    private List<Location>? locations;
+    private bool loading;
+    private string? error;
+
+    private IEnumerable<Booking> ongoing =>
+        bookings?.Where(b => b.IsOngoing).OrderBy(b => b.EndDate) ?? Enumerable.Empty<Booking>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Refresh the figures whenever cars or bookings change elsewhere in the app.
+        AppState.OnChange += HandleDataChanged;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+
+        // The three APIs are independent, so load them in parallel.
+        var carsTask = CarService.GetAllAsync();
+        var bookingsTask = BookingService.GetAllAsync();
+        var locationsTask = LocationService.GetAllAsync();
+        await Task.WhenAll(carsTask, bookingsTask, locationsTask);
+
+        cars = carsTask.Result.Data;
+        bookings = bookingsTask.Result.Data;
+        locations = locationsTask.Result.Data;
+
+        // Show whatever loaded; figures that failed display as "—".
+        var failures = new ApiResult[] { carsTask.Result, bookingsTask.Result, locationsTask.Result }.Count(r => !r.Success);
+        if (failures > 0)
+            error = "Some dashboard data could not be loaded. " + (carsTask.Result.Error ?? bookingsTask.Result.Error ?? locationsTask.Result.Error);
+
+        loading = false;
+    }
+
+    private void HandleDataChanged() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private static string Display(int? value) => value?.ToString() ?? "—";
+
+    private string CarName(int carId) =>
+        cars?.FirstOrDefault(c => c.Id == carId)?.DisplayName ?? $"Car #{carId}";
+
+    public void Dispose() => AppState.OnChange -= HandleDataChanged;
+}
