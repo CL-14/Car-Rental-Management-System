@@ -1,0 +1,18 @@
+@* Shows whether a booking is upcoming, in progress or completed. *@
+
+@if (Booking.IsOngoing)
+{
+    <span class="badge text-bg-warning">In progress</span>
+}
+else if (Booking.IsActive)
+{
+    <span class="badge text-bg-primary">Upcoming</span>
+}
+else
+{
+    <span class="badge text-bg-secondary">Completed</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public Booking Booking { get; set; } = default!;
+}

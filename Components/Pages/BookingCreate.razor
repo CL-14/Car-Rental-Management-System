@@ -1,0 +1,209 @@
+@page "/bookings/new"
+@inject BookingService BookingService
+@inject CarService CarService
+@inject LocationService LocationService
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<PageTitle>New Booking | DriveNow</PageTitle>
+
+<a href="bookings" class="btn btn-link px-0 mb-2"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to bookings</a>
+
+<div class="page-header">
+    <h1>New Booking</h1>
+</div>
+
+<AppAlert Message="@error" Type="@(conflict ? "warning" : "danger")" OnDismiss="() => error = null" />
+
+@if (loading)
+{
+    <LoadingSpinner Message="Loading cars and locations..." />
+}
+else if (loadError is not null)
+{
+    <AppAlert Message="@loadError" Type="danger" Dismissible="false" />
+    <button class="btn btn-outline-primary" @onclick="LoadAsync">Try again</button>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <EditForm Model="booking" OnValidSubmit="SaveAsync" FormName="booking-form">
+                <DataAnnotationsValidator />
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="customer" class="form-label">Customer name</label>
+                        <InputText id="customer" class="form-control" @bind-Value="booking.CustomerName" />
+                        <ValidationMessage For="() => booking.CustomerName" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="car" class="form-label">Car</label>
+                        <InputSelect id="car" class="form-select" @bind-Value="booking.CarId">
+                            <option value="0">Select a car...</option>
+                            @foreach (var car in cars)
+                            {
+                                @* Withdrawn cars can't be picked; cars on rental can still be booked for other dates. *@
+                                <option value="@car.Id" disabled="@(!car.Available)">@CarLabel(car)</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => booking.CarId" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="location" class="form-label">Pickup location</label>
+                        <InputSelect id="location" class="form-select" @bind-Value="booking.LocationId">
+                            <option value="0">Select a location...</option>
+                            @foreach (var location in locations)
+                            {
+                                <option value="@location.Id">@location.Name</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => booking.LocationId" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="start" class="form-label">Pickup date</label>
+                        <InputDate id="start" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="booking.StartDate" />
+                        <ValidationMessage For="() => booking.StartDate" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="end" class="form-label">Return date</label>
+                        <InputDate id="end" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="booking.EndDate" />
+                        <ValidationMessage For="() => booking.EndDate" />
+                    </div>
+                </div>
+
+                @if (SelectedCar is not null)
+                {
+                    <div class="mt-4">
+                        @if (clash is not null)
+                        {
+                            <div class="alert alert-warning mb-3">
+                                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+                                Unavailable: this car is already booked from @clash.StartDate.ToString("dd MMM yyyy HH:mm")
+                                to @clash.EndDate.ToString("dd MMM yyyy HH:mm"). Choose other dates or another car.
+                            </div>
+                        }
+
+                        <h2 class="h6">Existing bookings for this car</h2>
+                        @if (!carBookings.Any())
+                        {
+                            <p class="text-muted small mb-0">None. This car is free for any dates.</p>
+                        }
+                        else
+                        {
+                            <ul class="small mb-0">
+                                @foreach (var b in carBookings)
+                                {
+                                    <li>@b.StartDate.ToString("dd MMM yyyy HH:mm") – @b.EndDate.ToString("dd MMM yyyy HH:mm") <BookingStatusBadge Booking="b" /></li>
+                                }
+                            </ul>
+                        }
+
+                        @if (booking.EndDate > booking.StartDate)
+                        {
+                            <p class="mt-3 mb-0">
+                                Estimated cost: <strong>@((SelectedCar.DailyRate * booking.Days).ToString("C", euro))</strong>
+                                <span class="text-muted">(@booking.Days day@(booking.Days == 1 ? "" : "s") × @SelectedCar.DailyRate.ToString("C", euro))</span>
+                            </p>
+                        }
+                    </div>
+                }
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary" disabled="@saving">
+                        @if (saving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        Create booking
+                    </button>
+                    <a href="bookings" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo euro = new("en-IE");
+
+    private readonly Booking booking = new();
+    private List<Car> cars = [];
+    private List<Location> locations = [];
+    private List<Booking> existingBookings = [];
+
+    private bool loading = true;
+    private bool saving;
+    private bool conflict;
+    private string? loadError;
+    private string? error;
+
+    private Car? SelectedCar => cars.FirstOrDefault(c => c.Id == booking.CarId);
+
+    // Active bookings of the selected car, used to warn about clashes before submitting.
+    private IEnumerable<Booking> carBookings => existingBookings
+        .Where(b => b.CarId == booking.CarId && b.IsActive)
+        .OrderBy(b => b.StartDate);
+
+    private Booking? clash => booking.EndDate > booking.StartDate
+        ? carBookings.FirstOrDefault(b => b.Overlaps(booking.StartDate, booking.EndDate))
+        : null;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        loadError = null;
+
+        var carsTask = CarService.GetAllAsync();
+        var locationsTask = LocationService.GetAllAsync();
+        var bookingsTask = BookingService.GetAllAsync();
+        await Task.WhenAll(carsTask, locationsTask, bookingsTask);
+
+        if (!carsTask.Result.Success || !locationsTask.Result.Success)
+            loadError = carsTask.Result.Error ?? locationsTask.Result.Error;
+
+        cars = (carsTask.Result.Data ?? []).OrderBy(c => c.Make).ThenBy(c => c.Model).ToList();
+        locations = locationsTask.Result.Data ?? [];
+        // Without existing bookings the form still works; the service re-checks for clashes on save.
+        existingBookings = bookingsTask.Result.Data ?? [];
+
+        loading = false;
+    }
+
+    private string CarLabel(Car car)
+    {
+        var label = $"{car.DisplayName} – {car.DailyRate.ToString("C", euro)}/day";
+        if (car.IsBooked)
+        {
+            var until = existingBookings.Where(b => b.CarId == car.Id && b.IsOngoing).Max(b => (DateTime?)b.EndDate);
+            return label + $" (on rental until {until:dd MMM})";
+        }
+        return car.Available ? label : label + " (unavailable)";
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        error = null;
+        booking.CustomerName = booking.CustomerName.Trim();
+
+        var result = await BookingService.CreateAsync(booking);
+        if (result.Success)
+        {
+            AppState.SetFlash($"Booking created for {booking.CustomerName}.");
+            Navigation.NavigateTo("bookings");
+            return;
+        }
+
+        // 409 = overlapping booking or unavailable car; the form keeps its values so dates can be changed.
+        conflict = result.IsConflict;
+        error = result.Error;
+        saving = false;
+    }
+}
