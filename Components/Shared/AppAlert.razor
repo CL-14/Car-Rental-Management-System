@@ -15,12 +15,12 @@
 @code {
     [Parameter] public string? Message { get; set; }
 
-    /// <summary>Bootstrap contextual name: success, danger, warning or info.</summary>
+    // Bootstrap contextual name: success, danger, warning or info.
     [Parameter] public string Type { get; set; } = "info";
 
     [Parameter] public bool Dismissible { get; set; } = true;
 
-    /// <summary>The parent should clear Message here to hide the alert.</summary>
+    // The parent should clear Message here to hide the alert.
     [Parameter] public EventCallback OnDismiss { get; set; }
 
     private string Icon => Type switch

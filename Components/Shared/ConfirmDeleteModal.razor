@@ -35,7 +35,7 @@
     [Parameter] public string Title { get; set; } = "Confirm delete";
     [Parameter] public string Message { get; set; } = "Are you sure? This cannot be undone.";
 
-    /// <summary>Disables the buttons and shows a spinner while the delete is running.</summary>
+    // Disables the buttons and shows a spinner while the delete is running.
     [Parameter] public bool IsBusy { get; set; }
 
     [Parameter] public EventCallback OnConfirm { get; set; }

@@ -10,11 +10,9 @@ public class BookingService(HttpClient http, AppState state, ILogger<BookingServ
 
     public Task<ApiResult<Booking>> GetByIdAsync(int id) => GetAsync<Booking>($"bookings/{id}");
 
-    /// <summary>
-    /// Enforces the booking rules before posting: the car must exist, the
-    /// dates must be valid and the car must not already be booked for any
-    /// part of the period (409 Conflict).
-    /// </summary>
+    // Enforces the booking rules before posting: the car must exist, the
+    // dates must be valid and the car must not already be booked for any
+    // part of the period (409 Conflict).
     public async Task<ApiResult<Booking>> CreateAsync(Booking booking)
     {
         if (booking.StartDate < DateTime.Today)
