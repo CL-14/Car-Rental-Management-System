@@ -1,0 +1,80 @@
+@* Add/edit form for a car. The parent page owns the saving; this component only collects and validates input. *@
+
+<EditForm Model="Car" OnValidSubmit="OnValidSubmit" FormName="car-form">
+    <DataAnnotationsValidator />
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label for="reg" class="form-label">Registration number</label>
+            <InputText id="reg" class="form-control" @bind-Value="Car.RegistrationNumber" placeholder="e.g. 241-D-12345" />
+            <ValidationMessage For="() => Car.RegistrationNumber" />
+        </div>
+        <div class="col-md-6">
+            <label for="fuel" class="form-label">Fuel type</label>
+            <InputSelect id="fuel" class="form-select" @bind-Value="Car.FuelType">
+                @foreach (var fuel in FuelOptions)
+                {
+                    <option value="@fuel">@fuel</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => Car.FuelType" />
+        </div>
+        <div class="col-md-6">
+            <label for="make" class="form-label">Make</label>
+            <InputText id="make" class="form-control" @bind-Value="Car.Make" />
+            <ValidationMessage For="() => Car.Make" />
+        </div>
+        <div class="col-md-6">
+            <label for="model" class="form-label">Model</label>
+            <InputText id="model" class="form-control" @bind-Value="Car.Model" />
+            <ValidationMessage For="() => Car.Model" />
+        </div>
+        <div class="col-md-6">
+            <label for="year" class="form-label">Year</label>
+            <InputNumber id="year" class="form-control" @bind-Value="Car.Year" />
+            <ValidationMessage For="() => Car.Year" />
+        </div>
+        <div class="col-md-6">
+            <label for="rate" class="form-label">Daily rate (€)</label>
+            <InputNumber id="rate" class="form-control" @bind-Value="Car.DailyRate" step="0.01" />
+            <ValidationMessage For="() => Car.DailyRate" />
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                <InputCheckbox id="available" class="form-check-input" @bind-Value="Car.Available" />
+                <label for="available" class="form-check-label">Available for rental</label>
+            </div>
+            @if (Car.IsBooked)
+            {
+                <div class="form-text text-warning">
+                    This car is currently on rental, so it shows as unavailable until the booking ends.
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary" disabled="@IsBusy">
+            @if (IsBusy)
+            {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            @SubmitText
+        </button>
+        <button type="button" class="btn btn-outline-secondary" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public Car Car { get; set; } = default!;
+    [Parameter] public string SubmitText { get; set; } = "Save";
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnValidSubmit { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    // Standard fuel types, plus the car's current value if the API holds a different one.
+    private IEnumerable<string> FuelOptions =>
+        Car.FuelTypes.Contains(Car.FuelType) || string.IsNullOrEmpty(Car.FuelType)
+            ? Car.FuelTypes
+            : Car.FuelTypes.Append(Car.FuelType);
+}
