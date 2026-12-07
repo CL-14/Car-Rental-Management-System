@@ -1,0 +1,179 @@
+@page "/bookings"
+@inject BookingService BookingService
+@inject CarService CarService
+@inject LocationService LocationService
+@inject AppState AppState
+
+<PageTitle>Bookings | DriveNow</PageTitle>
+
+<div class="page-header">
+    <h1>Bookings</h1>
+    <a href="bookings/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New booking</a>
+</div>
+
+<AppAlert Message="@success" Type="success" OnDismiss="() => success = null" />
+<AppAlert Message="@actionError" Type="danger" OnDismiss="() => actionError = null" />
+
+@if (loading)
+{
+    <LoadingSpinner Message="Loading bookings..." />
+}
+else if (loadError is not null)
+{
+    <AppAlert Message="@loadError" Type="danger" Dismissible="false" />
+    <button class="btn btn-outline-primary" @onclick="LoadAsync">Try again</button>
+}
+else
+{
+    <div class="row g-2 mb-3 align-items-center">
+        <div class="col-12 col-md-6">
+            <SearchBox @bind-Value="search" Placeholder="Search by customer or car" />
+        </div>
+        <div class="col-auto">
+            <select class="form-select" @bind="statusFilter" aria-label="Filter by status">
+                <option value="all">All bookings</option>
+                <option value="active">Active (in progress or upcoming)</option>
+                <option value="completed">Completed</option>
+            </select>
+        </div>
+        <div class="col text-md-end text-muted small">Showing @filtered.Count() of @bookings.Count bookings</div>
+    </div>
+
+    @if (!filtered.Any())
+    {
+        <EmptyState Icon="bi-calendar-x" Message="@(bookings.Count == 0 ? "No bookings yet." : "No bookings match your filters.")" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Customer</th>
+                        <th>Car</th>
+                        <th>Location</th>
+                        <th>Pickup</th>
+                        <th>Return</th>
+                        <th class="text-end">Est. cost</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var booking in filtered)
+                    {
+                        var car = FindCar(booking.CarId);
+                        <tr>
+                            <td>@booking.CustomerName</td>
+                            <td>@(car?.DisplayName ?? $"Car #{booking.CarId} (not found)")</td>
+                            <td>@(locations.FirstOrDefault(l => l.Id == booking.LocationId)?.Name ?? "—")</td>
+                            <td class="text-nowrap">@booking.StartDate.ToString("dd MMM yyyy HH:mm")</td>
+                            <td class="text-nowrap">@booking.EndDate.ToString("dd MMM yyyy HH:mm")</td>
+                            <td class="text-end text-nowrap">
+                                @(car is null ? "—" : (car.DailyRate * booking.Days).ToString("C", euro))
+                                <div class="small text-muted">@booking.Days day@(booking.Days == 1 ? "" : "s")</div>
+                            </td>
+                            <td><BookingStatusBadge Booking="booking" /></td>
+                            <td class="text-end">
+                                @* Only admins can delete (cancel) bookings. *@
+                                <AuthorizeView Roles="@AuthService.AdminRole">
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => pendingDelete = booking">Delete</button>
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+<ConfirmDeleteModal Show="pendingDelete is not null" IsBusy="deleting"
+                    Title="Delete booking"
+                    Message="@($"Delete the booking for {pendingDelete?.CustomerName}? The car will become available for these dates again.")"
+                    OnConfirm="DeleteAsync" OnCancel="() => pendingDelete = null" />
+
+@code {
+    private static readonly System.Globalization.CultureInfo euro = new("en-IE");
+
+    private List<Booking> bookings = [];
+    private List<Car> cars = [];
+    private List<Location> locations = [];
+    private string? search;
+    private string statusFilter = "all";
+    private bool loading = true;
+    private string? loadError;
+
+    private string? success;
+    private string? actionError;
+
+    private Booking? pendingDelete;
+    private bool deleting;
+
+    // Active bookings first (soonest pickup first), then completed ones (most recent first).
+    private IEnumerable<Booking> filtered => bookings
+        .Where(b => statusFilter switch
+        {
+            "active" => b.IsActive,
+            "completed" => !b.IsActive,
+            _ => true
+        })
+        .Where(b => string.IsNullOrWhiteSpace(search) || Matches(b, search.Trim()))
+        .OrderByDescending(b => b.IsActive)
+        .ThenBy(b => b.IsActive ? b.StartDate.Ticks : -b.StartDate.Ticks);
+
+    private bool Matches(Booking booking, string term) =>
+        booking.CustomerName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+        (FindCar(booking.CarId)?.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false);
+
+    private Car? FindCar(int id) => cars.FirstOrDefault(c => c.Id == id);
+
+    protected override async Task OnInitializedAsync()
+    {
+        success = AppState.TakeFlash();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        loadError = null;
+
+        var bookingsTask = BookingService.GetAllAsync();
+        var carsTask = CarService.GetAllAsync();
+        var locationsTask = LocationService.GetAllAsync();
+        await Task.WhenAll(bookingsTask, carsTask, locationsTask);
+
+        // Bookings are required; car and location names are optional extras.
+        if (bookingsTask.Result.Success) bookings = bookingsTask.Result.Data ?? [];
+        else loadError = bookingsTask.Result.Error;
+
+        cars = carsTask.Result.Data ?? [];
+        locations = locationsTask.Result.Data ?? [];
+
+        loading = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (pendingDelete is null) return;
+
+        deleting = true;
+        actionError = success = null;
+        var booking = pendingDelete;
+
+        var result = await BookingService.DeleteAsync(booking.Id);
+        if (result.Success)
+        {
+            bookings.Remove(booking);
+            success = $"The booking for {booking.CustomerName} was deleted.";
+        }
+        else
+        {
+            actionError = result.Error;
+        }
+
+        deleting = false;
+        pendingDelete = null;
+    }
+}
