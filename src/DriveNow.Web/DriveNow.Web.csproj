@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>DriveNow</RootNamespace>
+    <!-- Always include blazor.web.js. Otherwise the Docker build, which restores before the
+         .razor files are copied in, leaves it out and the app never starts. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+</Project>

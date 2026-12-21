@@ -1,0 +1,27 @@
+# docker compose up --build, then open http://localhost:8080
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/DriveNow.Api/Dockerfile
+    environment:
+      TZ: Europe/Dublin # booking times are Irish local time
+    volumes:
+      - drivenow-data:/data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: src/DriveNow.Web/Dockerfile
+    environment:
+      TZ: Europe/Dublin
+      Api__BaseUrl: http://api:8080/api/
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  drivenow-data:

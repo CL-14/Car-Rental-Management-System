@@ -483,3 +483,8 @@ $RECYCLE.BIN/
 
 # External assets, personal use only
 reques.txt
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
