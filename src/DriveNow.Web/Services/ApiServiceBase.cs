@@ -1,12 +1,14 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
+using DriveNow.Services.Auth;
 
 namespace DriveNow.Services;
 
-// Shared HTTP handling for the API services: sends the request, maps the
-// response to an ApiResult<T> and turns failures into
+// Shared HTTP handling for the API services: attaches the signed-in user's token,
+// sends the request, maps the response to an ApiResult<T> and turns failures into
 // messages that can be shown to staff.
-public abstract class ApiServiceBase(HttpClient http, ILogger logger)
+public abstract class ApiServiceBase(HttpClient http, DriveNowAuthStateProvider auth, ILogger logger)
 {
     protected static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -16,8 +18,20 @@ public abstract class ApiServiceBase(HttpClient http, ILogger logger)
     {
         try
         {
+            var token = await auth.GetTokenAsync();
+            Http.DefaultRequestHeaders.Authorization =
+                token is null ? null : new AuthenticationHeaderValue("Bearer", token);
+
             using var response = await request(Http);
             var body = await response.Content.ReadAsStringAsync();
+
+            // The API no longer accepts the token (expired, or the API restarted).
+            // Signing out sends the user back to the login page.
+            if (response.StatusCode == HttpStatusCode.Unauthorized && token is not null)
+            {
+                await auth.SignOutAsync();
+                return ApiResult<T>.Fail("Your session has expired. Please sign in again.", response.StatusCode);
+            }
 
             if (!response.IsSuccessStatusCode)
             {
@@ -69,6 +83,7 @@ public abstract class ApiServiceBase(HttpClient http, ILogger logger)
 
         return status switch
         {
+            HttpStatusCode.Forbidden => "You don't have permission to do that.",
             HttpStatusCode.NotFound => "The requested record was not found.",
             HttpStatusCode.Conflict => "This change conflicts with existing data.",
             HttpStatusCode.BadRequest => "The server rejected the data. Please check the form and try again.",

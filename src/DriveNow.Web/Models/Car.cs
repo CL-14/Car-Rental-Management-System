@@ -31,9 +31,7 @@ public class Car
     [StringLength(20, ErrorMessage = "Fuel type cannot exceed 20 characters.")]
     public string FuelType { get; set; } = "Petrol";
 
-    // Set by CarService when the car has a booking in progress right now.
-    // Kept out of the JSON so it is never sent back to the API.
-    [JsonIgnore]
+    // Worked out by the API: the car has a booking in progress right now.
     public bool IsBooked { get; set; }
 
     // What the UI should treat as "available": not withdrawn by staff and not currently rented out.

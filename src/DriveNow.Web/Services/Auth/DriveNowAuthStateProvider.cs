@@ -16,6 +16,14 @@ public class DriveNowAuthStateProvider(ProtectedSessionStorage sessionStorage, I
     private static readonly AuthenticationState Anonymous = new(new ClaimsPrincipal(new ClaimsIdentity()));
 
     private AuthenticationState? _current;
+    private string? _token;
+
+    // The API token of the signed-in user, or null when signed out.
+    public async Task<string?> GetTokenAsync()
+    {
+        await GetAuthenticationStateAsync();
+        return _token;
+    }
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
@@ -25,13 +33,16 @@ public class DriveNowAuthStateProvider(ProtectedSessionStorage sessionStorage, I
         try
         {
             var stored = await sessionStorage.GetAsync<UserSession>(StorageKey);
-            _current = stored.Success && stored.Value is not null ? BuildState(stored.Value) : Anonymous;
+            var user = stored.Success ? stored.Value : null;
+            _token = user?.Token;
+            _current = string.IsNullOrEmpty(_token) ? Anonymous : BuildState(user!);
         }
         catch (Exception ex)
         {
             // Tampered or unreadable data (e.g. encryption keys changed): treat as signed out.
             logger.LogWarning(ex, "Could not restore user session");
             await sessionStorage.DeleteAsync(StorageKey);
+            _token = null;
             _current = Anonymous;
         }
 
@@ -41,6 +52,7 @@ public class DriveNowAuthStateProvider(ProtectedSessionStorage sessionStorage, I
     public async Task SignInAsync(UserSession user)
     {
         await sessionStorage.SetAsync(StorageKey, user);
+        _token = user.Token;
         _current = BuildState(user);
         NotifyAuthenticationStateChanged(Task.FromResult(_current));
     }
@@ -48,6 +60,7 @@ public class DriveNowAuthStateProvider(ProtectedSessionStorage sessionStorage, I
     public async Task SignOutAsync()
     {
         await sessionStorage.DeleteAsync(StorageKey);
+        _token = null;
         _current = Anonymous;
         NotifyAuthenticationStateChanged(Task.FromResult(_current));
     }

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DriveNow.Api/DriveNow.Api.csproj" />
+    <Project Path="src/DriveNow.Web/DriveNow.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DriveNow.Api.Tests/DriveNow.Api.Tests.csproj" />
+  </Folder>
+</Solution>

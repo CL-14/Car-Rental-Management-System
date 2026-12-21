@@ -10,7 +10,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // All API services share the same base URL and timeout (see appsettings.json).
-var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "https://egolance.com/api/";
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5200/api/";
 void ConfigureApiClient(HttpClient client)
 {
     client.BaseAddress = new Uri(apiBaseUrl);
@@ -19,12 +19,14 @@ void ConfigureApiClient(HttpClient client)
 
 builder.Services.AddScoped<AppState>();
 
-// Authentication: custom provider backed by session storage, hardcoded users.
+// Authentication: the API checks the password and issues a token, which a custom
+// provider keeps in encrypted session storage.
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddScoped<AuthenticationStateProvider, DriveNowAuthStateProvider>();
-builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<DriveNowAuthStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<DriveNowAuthStateProvider>());
 
+builder.Services.AddHttpClient<AuthService>(ConfigureApiClient);
 builder.Services.AddHttpClient<CarService>(ConfigureApiClient);
 builder.Services.AddHttpClient<BookingService>(ConfigureApiClient);
 builder.Services.AddHttpClient<LocationService>(ConfigureApiClient);

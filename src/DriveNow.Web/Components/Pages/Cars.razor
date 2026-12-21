@@ -95,7 +95,7 @@ else
 
 <ConfirmDeleteModal Show="pendingDelete is not null" IsBusy="deleting"
                     Title="Delete car"
-                    Message="@($"Delete {pendingDelete?.DisplayName}? This cannot be undone.")"
+                    Message="@($"Delete {pendingDelete?.DisplayName}? Its completed bookings will be deleted too. This cannot be undone.")"
                     OnConfirm="DeleteAsync" OnCancel="() => pendingDelete = null" />
 
 @code {

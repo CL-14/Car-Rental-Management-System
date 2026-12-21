@@ -75,13 +75,14 @@
         busy = true;
         error = info = null;
 
-        if (await AuthService.LoginAsync(model))
+        var result = await AuthService.LoginAsync(model);
+        if (result.Success)
         {
             Navigation.NavigateTo(SafeReturnUrl, replace: true);
             return;
         }
 
-        error = "Invalid username or password.";
+        error = result.Error;
         model.Password = string.Empty;
         busy = false;
     }
