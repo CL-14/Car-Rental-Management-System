@@ -11,8 +11,8 @@ The demo uses `docker-compose.yml` plus `docker-compose.demo.yml`. The demo file
 ## Start it
 
 ```bash
-git clone https://github.com/CL-14/Car-Rental-Management-System.git drivenow
-cd drivenow
+git clone https://github.com/CL-14/DriveNow.git
+cd DriveNow
 echo "TUNNEL_TOKEN=<token from Cloudflare>" > .env   # only if you publish it, see below
 chmod 600 .env
 docker compose -p drivenow-demo -f docker-compose.yml -f docker-compose.demo.yml --profile tunnel up -d --build

@@ -1,6 +1,6 @@
 # DriveNow: Car Rental Management System
 
-[![CI](https://github.com/CL-14/Car-Rental-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/CL-14/Car-Rental-Management-System/actions/workflows/ci.yml)
+[![CI](https://github.com/CL-14/DriveNow/actions/workflows/ci.yml/badge.svg)](https://github.com/CL-14/DriveNow/actions/workflows/ci.yml)
 
 A full-stack .NET 10 application for car rental staff: manage the fleet, take bookings without
 double-booking a car, and see what is out on rental today. A **Blazor** front end talks to an
@@ -23,8 +23,8 @@ database, moved the business rules to the server, and added tests, CI and Docker
 **With Docker:**
 
 ```bash
-git clone https://github.com/CL-14/Car-Rental-Management-System.git
-cd Car-Rental-Management-System
+git clone https://github.com/CL-14/DriveNow.git
+cd DriveNow
 docker compose up --build
 ```
 
