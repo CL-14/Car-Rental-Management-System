@@ -1,0 +1,35 @@
+# Public demo, layered on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+#
+# - One-click sign-in buttons and a "resets every night" banner.
+# - The database lives in memory, so restarting the api container brings back
+#   fresh demo data. Restart it nightly (see docs/demo.md).
+# - Only this machine can reach the site, on port 8090. A tunnel publishes it.
+# - Both containers are locked down: read-only files, no extra privileges,
+#   and limits on memory, CPU and processes.
+services:
+  api:
+    volumes: !reset []
+    tmpfs:
+      - /data:mode=1777,size=64m
+      - /tmp:size=16m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+
+  web:
+    environment:
+      Demo__Enabled: "true"
+    ports: !override
+      - "127.0.0.1:8090:8080"
+    tmpfs:
+      - /tmp:size=16m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100

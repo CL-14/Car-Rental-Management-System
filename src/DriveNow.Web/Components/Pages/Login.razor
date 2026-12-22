@@ -2,6 +2,7 @@
 @layout LoginLayout
 @inject AuthService AuthService
 @inject NavigationManager Navigation
+@inject IConfiguration Configuration
 
 <PageTitle>Login | DriveNow</PageTitle>
 
@@ -40,9 +41,27 @@
             </button>
         </EditForm>
 
-        <p class="text-muted small text-center mt-4 mb-0">
-            Demo accounts: <code>admin</code> / <code>Admin123!</code> &middot; <code>staff</code> / <code>Staff123!</code>
-        </p>
+        @if (demo)
+        {
+            <div class="text-center mt-4">
+                <p class="small fw-semibold mb-2">Or try it with one click:</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick='() => DemoLogin("staff", "Staff123!")'>
+                        <i class="bi bi-person me-1" aria-hidden="true"></i>Staff member
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick='() => DemoLogin("admin", "Admin123!")'>
+                        <i class="bi bi-person-gear me-1" aria-hidden="true"></i>Administrator
+                    </button>
+                </div>
+                <p class="text-muted small mt-3 mb-0">This is a public demo with made-up data. Changes reset every night.</p>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small text-center mt-4 mb-0">
+                Demo accounts: <code>admin</code> / <code>Admin123!</code> &middot; <code>staff</code> / <code>Staff123!</code>
+            </p>
+        }
     </div>
 </div>
 
@@ -56,6 +75,9 @@
     private string? error;
     private string? info;
     private bool busy;
+
+    // Set Demo__Enabled=true (see docker-compose.demo.yml) for the public demo.
+    private bool demo => Configuration.GetValue<bool>("Demo:Enabled");
 
     protected override async Task OnInitializedAsync()
     {
@@ -85,6 +107,13 @@
         error = result.Error;
         model.Password = string.Empty;
         busy = false;
+    }
+
+    private async Task DemoLogin(string username, string password)
+    {
+        model.Username = username;
+        model.Password = password;
+        await HandleLogin();
     }
 
     // Only allow redirects back into this app (no absolute or protocol-relative URLs).
