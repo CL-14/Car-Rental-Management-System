@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/CL-14/DriveNow/actions/workflows/ci.yml/badge.svg)](https://github.com/CL-14/DriveNow/actions/workflows/ci.yml)
 
+**Live demo: [drivenow.velvetlogic.dev](https://drivenow.velvetlogic.dev)** (one-click sign-in, made-up data that resets every night)
+
 A full-stack .NET 10 application for car rental staff: manage the fleet, take bookings without
 double-booking a car, and see what is out on rental today. A **Blazor** front end talks to an
 **ASP.NET Core REST API** backed by **EF Core and SQLite**.
